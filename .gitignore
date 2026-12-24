@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+.toonforge/
+*.mp4
+.ruff_cache/

@@ -1,0 +1,12 @@
+{
+  "mode": "single",
+  "title": "Órbita",
+  "universe": "Num observatório no deserto, o céu responde a sinais luminosos.",
+  "story": "Uma sonda busca a origem de um pulso e aprende a conversar com a noite.",
+  "audience": "Aventura contemplativa para todas as idades",
+  "style": "Recortes geométricos, azul profundo e âmbar",
+  "characters": "Sondas circulares. A inclinação expressa curiosidade.",
+  "format": "Vinhetas curtas em 16:9",
+  "sound": "Silêncio na abertura",
+  "video": {"width": 960, "height": 540, "fps": 24}
+}

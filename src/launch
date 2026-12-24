@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+exec .toonforge/venv/bin/python -I .toonforge/src/cli.py "$@"

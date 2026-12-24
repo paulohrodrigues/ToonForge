@@ -1,0 +1,13 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sh project.sh "$RUNNER_TEMP/film"
+          "$RUNNER_TEMP/film/.toonforge/venv/bin/python" -m unittest discover -s tests -v
+          "$RUNNER_TEMP/film/toonforge" demo

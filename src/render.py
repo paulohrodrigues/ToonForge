@@ -1,0 +1,213 @@
+"""Deterministic frame-based 2D compositor."""
+
+import json
+import math
+import subprocess
+import tempfile
+from pathlib import Path
+
+import imageio_ffmpeg
+from PIL import Image, ImageColor, ImageDraw, ImageFont
+
+
+def require(ok, msg):
+    if not ok:
+        raise ValueError(msg)
+
+
+def video(v):
+    w, h, fps = (v[k] for k in ("width", "height", "fps"))
+    require(
+        all(type(x) is int for x in (w, h, fps))
+        and 2 <= w <= 8192
+        and 2 <= h <= 8192
+        and not (w % 2 or h % 2)
+        and 1 <= fps <= 120,
+        "Resolução par de 2 a 8192 e fps inteiro de 1 a 120",
+    )
+    return w, h, fps
+
+
+def asset(root, name):
+    path = (root / name).resolve()
+    require(
+        path.is_relative_to(root.resolve()) and path.is_file(),
+        f"Arquivo inválido: {name}",
+    )
+    return path
+
+
+def prepare(root, layer, frames):
+    kind = layer["type"]
+    if kind in ("image", "sequence"):
+        names = [layer["src"]] if kind == "image" else layer["files"]
+        require(
+            isinstance(names, list)
+            and len(names) in ([1] if kind == "image" else [frames]),
+            "A sequência deve ter uma imagem por quadro",
+        )
+        sources = [asset(root, name) for name in names]
+        for path in set(sources):
+            with Image.open(path) as img:
+                img.verify()
+        layer["_sources"] = sources
+    else:
+        require(kind in ("ellipse", "rect", "text"), f"Camada desconhecida: {kind}")
+        color = ImageColor.getcolor(layer["color"], "RGBA")
+        if kind == "text":
+            font = ImageFont.truetype(
+                str(Path(__file__).with_name("DejaVuSans.ttf")),
+                size=layer.get("size", 36),
+            )
+            text = layer["text"]
+            x, y, r, b = font.getbbox(text)
+            img = Image.new("RGBA", (r - x + 4, b - y + 4))
+            ImageDraw.Draw(img).text((2 - x, 2 - y), text, font=font, fill=color)
+        else:
+            w, h = layer["size"]
+            require(0 < w <= 8192 and 0 < h <= 8192, "Tamanho inválido")
+            img = Image.new("RGBA", (w, h))
+            draw = ImageDraw.Draw(img)
+            shape = draw.ellipse if kind == "ellipse" else draw.rectangle
+            shape((0, 0, w - 1, h - 1), fill=color)
+        layer["_img"] = img
+    prev = -1
+    require(layer["keys"], "Defina ao menos uma pose")
+    for key in layer["keys"]:
+        t, x, y, scale, _angle, opacity = key
+        require(
+            type(t) is int
+            and prev < t < frames
+            and (prev >= 0 or t == 0)
+            and all(math.isfinite(n) for n in key)
+            and 0 < scale <= 16
+            and 0 <= opacity <= 1,
+            f"Pose inválida: {key}",
+        )
+        prev = t
+    require(
+        layer.get("ease", "smooth") in ("smooth", "linear", "hold"), "Curva inválida"
+    )
+
+
+def pose(layer, frame):
+    keys = layer["keys"]
+    left = keys[0]
+    for right in keys[1:]:
+        if frame < right[0]:
+            u = (frame - left[0]) / (right[0] - left[0])
+            ease = layer.get("ease", "smooth")
+            if ease == "smooth":
+                u = u * u * (3 - 2 * u)
+            if ease == "hold":
+                u = 0
+            return [a + (b - a) * u for a, b in zip(left[1:], right[1:])]
+        left = right
+    return left[1:]
+
+
+def composite(shot, frame, size, ratio):
+    canvas = Image.new("RGBA", size, shot["background"])
+    for layer in shot["layers"]:
+        x, y, scale, angle, opacity = pose(layer, frame)
+        if opacity == 0:
+            continue
+        if "_sources" in layer:
+            sources = layer["_sources"]
+            path = sources[frame % len(sources)]
+            if layer.get("_last") != path:
+                with Image.open(path) as src:
+                    layer["_img"] = src.convert("RGBA")
+                layer["_last"] = path
+        img = layer["_img"]
+        dims = tuple(max(1, round(k * scale * ratio)) for k in img.size)
+        require(math.prod(dims) <= 67108864, "Camada ampliada demais")
+        if dims != img.size:
+            img = img.resize(dims, Image.Resampling.LANCZOS)
+        if angle:
+            img = img.rotate(-angle, Image.Resampling.BICUBIC, expand=True)
+        if opacity != 1:
+            img = img.copy()
+            img.putalpha(img.getchannel("A").point(lambda a, alpha=opacity: a * alpha))
+        canvas.alpha_composite(
+            img, (round(x * ratio - img.width / 2), round(y * ratio - img.height / 2))
+        )
+    return canvas.convert("RGB")
+
+
+def run(root, output, timeline=None, preview=False):
+    load = lambda name: json.loads((root / name).read_text(encoding="utf8"))
+    w, h, fps = video(load("bible/show.json")["video"])
+    ratio = min(1, 800 / w) if preview else 1
+    size = tuple(max(2, round(k * ratio / 2) * 2) for k in (w, h))
+    plan = load(timeline or "timeline.json")
+    shots = plan["shots"]
+    require(shots, "Adicione planos à timeline")
+    total = 0
+    ids = set()
+    for shot in shots:
+        ident = shot["id"]
+        require(ident and ident not in ids, f"Plano repetido ou vazio: {ident}")
+        ids.add(ident)
+        count = shot["frames"]
+        require(type(count) is int and count > 0, f"Duração inválida em {ident}")
+        ImageColor.getrgb(shot["background"])
+        for layer in shot["layers"]:
+            prepare(root, layer, count)
+        total += count
+    audio = asset(root, plan["audio"]) if plan.get("audio") else None
+    if audio:
+        require(audio.suffix.lower() == ".wav", "Use uma mixagem WAV")
+        import wave
+
+        with wave.open(str(audio)) as stream:
+            require(stream.getnframes() > 0, "WAV vazio")
+    print(
+        f"{len(shots)} planos, {total} quadros, {total / fps:.3f}s, {size[0]}x{size[1]}"
+    )
+    if not output:
+        return
+    output.parent.mkdir(parents=True, exist_ok=True)
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        movie = Path(tmp) / "movie.mp4"
+        cmd = [
+            ff,
+            "-v",
+            "error",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-s",
+            f"{size[0]}x{size[1]}",
+            "-r",
+            str(fps),
+            "-i",
+            "pipe:0",
+        ]
+        if audio:
+            cmd += ["-i", str(audio), "-af", "apad", "-shortest", "-c:a", "aac"]
+        cmd += [
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            "18",
+            "-movflags",
+            "+faststart",
+            str(movie),
+        ]
+        with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
+            with proc.stdin:
+                for shot in shots:
+                    for frame in range(shot["frames"]):
+                        proc.stdin.write(composite(shot, frame, size, ratio).tobytes())
+            require(proc.wait() == 0, "Falha no FFmpeg")
+        subprocess.run(
+            [ff, "-v", "error", "-xerror", "-i", str(movie), "-f", "null", "-"],
+            check=True,
+        )
+        movie.replace(output)
+    print(output)
