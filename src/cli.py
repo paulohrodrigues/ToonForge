@@ -16,6 +16,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "src"))
 import board
 import render
+import studio_audio
 from brief import (
     DEFAULT,
     DOC,
@@ -205,6 +206,9 @@ def production(args):
         path = root / "timeline.json"
         if not path.is_file():
             raise ValueError(f"Crie {code} primeiro com TF episode TEMPORADA EPISÓDIO")
+        if args.cmd in ("sound", "cue", "mix", "take"):
+            studio_audio.execute(root, show, args)
+            return
         if args.cmd == "board":
             board.compile_board(root, show, args.apply)
             return
@@ -264,7 +268,7 @@ def main():
     cli = argparse.ArgumentParser(
         prog="TF", description="ToonForge · estúdio de animação"
     )
-    cli.add_argument("--version", action="version", version="ToonForge 0.2.0")
+    cli.add_argument("--version", action="version", version="ToonForge 0.3.0")
     cmds = cli.add_subparsers(required=True, dest="cmd")
     for cmd, desc in {
         "setup": "Instalar skills ausentes",
@@ -317,8 +321,11 @@ def main():
             metavar="N",
             help="temporada e episódio em séries",
         )
+    studio_audio.configure(cmds, slug, number)
     args = cli.parse_args()
-    if args.cmd == "studio":
+    if args.cmd in ("voice", "library"):
+        studio_audio.register(args)
+    elif args.cmd == "studio":
         if not shutil.which("codex"):
             raise ValueError(
                 "Abra a pasta no Codex ou instale e autentique o Codex CLI."
@@ -363,6 +370,7 @@ if __name__ == "__main__":
         AttributeError,
         EOFError,
         RuntimeError,
+        subprocess.TimeoutExpired,
         StopIteration,
         subprocess.CalledProcessError,
     ) as error:

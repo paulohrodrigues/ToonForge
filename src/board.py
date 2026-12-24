@@ -119,6 +119,12 @@ def review(root, movie, show):
     w, h, fps = render.video(show["video"])
     total = sum(s["frames"] for s in plan["shots"])
     render.require(total > 0, "Timeline vazia")
+    from studio_audio import check_receipt, inspect_audio, verify
+
+    if "sound" in plan:
+        verify(root, fps, plan)
+        check_receipt(movie, plan["sound"])
+    audio = inspect_audio(movie, plan.get("audio"), total, fps)
     marks = []
     start = 0
     for shot in plan["shots"]:
@@ -164,6 +170,7 @@ def review(root, movie, show):
         json.dumps(
             {
                 "frames": count,
+                "audio": audio,
                 "width": w,
                 "height": h,
                 "fps": fps,

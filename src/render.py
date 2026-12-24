@@ -170,6 +170,11 @@ def run(root, output, timeline=None, preview=False):
     plan = load(timeline or "timeline.json")
     shots = plan["shots"]
     require(shots, "Adicione planos à timeline")
+    mouths = {}
+    if "sound" in plan:
+        from studio_audio import verify
+
+        mouths = verify(timeline.parent, fps, plan)
     total = 0
     ids = set()
     for shot in shots:
@@ -180,6 +185,23 @@ def run(root, output, timeline=None, preview=False):
         require(type(count) is int and count > 0, f"Duração inválida em {ident}")
         ImageColor.getrgb(shot["background"])
         for layer in shot["layers"]:
+            if layer["type"] == "mouth":
+                poses = layer["poses"]
+                require("X" in poses, "Falta a boca de repouso X")
+                actor = layer["speaker"]
+                require(actor in mouths, f"Sem trilha para {actor}. Rode TF mix.")
+                required = set(mouths[actor][total : total + count]) - set(poses)
+                require(
+                    not required or "open" in poses,
+                    f"Bocas ausentes de {actor}: {sorted(required)}",
+                )
+                layer["type"] = "sequence"
+                layer["files"] = [
+                    poses.get(
+                        v, poses.get("open", poses["X"]) if v != "X" else poses["X"]
+                    )
+                    for v in mouths[actor][total : total + count]
+                ]
             prepare(root, layer, count)
         total += count
     audio = asset(root, plan["audio"]) if plan.get("audio") else None
@@ -214,7 +236,20 @@ def run(root, output, timeline=None, preview=False):
             "pipe:0",
         ]
         if audio:
-            cmd += ["-i", str(audio), "-af", "apad", "-shortest", "-c:a", "aac"]
+            cmd += [
+                "-i",
+                str(audio),
+                "-af",
+                f"aresample=48000,apad,atrim=end_sample={round(total * 48000 / fps)}",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k",
+            ]
+        if "sound" in plan:
+            from studio_audio import receipt
+
+            cmd += ["-metadata", "comment=" + receipt(plan["sound"])]
         cmd += [
             "-c:v",
             "libx264",
@@ -236,5 +271,9 @@ def run(root, output, timeline=None, preview=False):
             [ff, "-v", "error", "-xerror", "-i", str(movie), "-f", "null", "-"],
             check=True,
         )
+        if audio:
+            from studio_audio import inspect_audio
+
+            inspect_audio(movie, True, total, fps)
         movie.replace(output)
     print(output)

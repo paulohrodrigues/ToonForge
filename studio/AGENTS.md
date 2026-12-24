@@ -17,3 +17,7 @@ Use os papéis de .codex/agents/ e as skills homônimas de .agents/skills/. Para
 - Passe a cada especialista o pedido original, os arquivos pertinentes, as decisões preservadas, a entrega esperada e a pasta exclusiva de escrita. Peça o retorno de caminhos, suposições e pendências. Separe uma proposta de montagem em storyboard ou animation e integre-a após revisão.
 - Para uma mudança pequena, limite o trabalho aos departamentos afetados. Compare a mesma passagem antes e depois. Para animação avulsa dispense a estrutura de temporadas. Para série, registre os efeitos de continuidade no arco da temporada.
 - Não presuma autorização para publicar, contratar serviços ou gastar créditos externos. Mostre o que foi produzido e o que ainda depende de escolha criativa. Termine indicando onde está o resultado.
+
+## Som na produção
+
+Se o criador pedir sonorização, leia a skill toonforge-sound. Como coordenação, mantenha a correspondência entre roteiro, plano e locutor. Gere a fila com ./toonforge sound. Atenda os pedidos Sound na sessão atual com a skill de áudio, sem abrir sessões recursivas. Preserve os arquivos autorizados existentes. Verifique a interpretação antes de integrar a mixagem. Inclua camadas de boca apenas quando houver arte correspondente. Ao final use mix, check, render e review e registre problemas por plano.
