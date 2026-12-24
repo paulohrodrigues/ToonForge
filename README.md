@@ -92,6 +92,10 @@ A [timeline de exemplo](examples/timeline.json) demonstra movimentos. Os planos 
 
 Os caminhos partem da raiz da produção. Para áudio opcional, informe audio no nível de shots com uma mixagem WAV PCM iniciada no quadro zero. A exportação H.264 usa o tamanho e fps da bíblia. A prévia reduz a largura para até 800 pixels. A composição aceita sequências externas, inclusive quadros renderizados em 3D. Roteiro e fichas orientam a equipe. A criação de ilustrações, vozes, rigs e atuação depende de recursos disponíveis e direção artística. O compositor exige planos e recursos explícitos.
 
+## Som e dublagem
+
+Leia o [guia de áudio](docs/audio.md). TF sound prepara as falas e os efeitos. A geração usa Codex com Sound. TF library e TF take aceitam gravações locais. TF mix monta o WAV e calcula poses de boca. TF review verifica também a trilha do vídeo. A versão 0.3 adiciona NumPy ao ambiente isolado.
+
 ## Desenvolvimento
 
 ```sh

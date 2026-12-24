@@ -13,7 +13,7 @@ install_toonforge() (
     mkdir .toonforge
     base="$PWD/.toonforge"
     trap 'rm -rf -- "$base"' EXIT
-    cp -R "$src/studio" "$src/src" "$src/skills" "$src/examples" "$src/pyproject.toml" "$src/uv.lock" "$src/LICENSE" "$base/"
+    cp -R "$src/docs" "$src/studio" "$src/src" "$src/skills" "$src/examples" "$src/pyproject.toml" "$src/uv.lock" "$src/LICENSE" "$base/"
     if ! command -v uv >/dev/null; then
         command -v unzip >/dev/null || { echo "Install unzip or uv first." >&2; exit 1; }
         curl -qfsSL --retry 3 https://files.pythonhosted.org/packages/79/34/b104c413079874493eed7bf11838b47b697cf1f0ed7e9de374ea37b4e4e0/uv-0.10.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl -o "$base/uv.whl"
