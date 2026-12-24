@@ -30,10 +30,11 @@ class Audio(unittest.TestCase):
         self.write("init.json", data)
         self.cli("init", "--from", "init.json")
 
-    def cli(self, *args, ok=True):
+    def cli(self, *args, ok=True, stdin=""):
         r = subprocess.run(
             [sys.executable, "-I", ROOT / "src/cli.py", *args],
             cwd=self.root,
+            input=stdin,
             capture_output=True,
             text=True,
             check=False,
@@ -322,3 +323,38 @@ class Audio(unittest.TestCase):
         self.assertNotEqual(first, self.read(path)["cues"][0]["file"])
         self.assertNotIn("two", path.read_text())
         self.assertIn("pendentes", self.cli("mix", ok=False))
+
+    def test_private_input_and_series_numbering(self):
+        self.cli(
+            "voice",
+            "ANA",
+            "--source",
+            "fixture",
+            "--voice-id-stdin",
+            stdin="test-private-id\n",
+        )
+        self.assertNotIn("test-private-id", self.cli("voice"))
+        self.assertEqual(
+            self.read(".toonforge/voices.json")["ANA"]["voice_id"], "test-private-id"
+        )
+        self.board()
+        self.cli("sound", "1", "2", ok=False)
+        self.cli("sound")
+        self.assertNotIn(
+            "test-private-id", (self.unit / "audio/requests.json").read_text()
+        )
+
+    def test_bad_mouth_shape_is_not_silent_fallback(self):
+        self.bind()
+        self.cli("mix")
+        data = self.read(self.plan)
+        data["shots"][1]["layers"].append(
+            {
+                "type": "mouth",
+                "speaker": "ANA",
+                "poses": {"X": "nothing.png"},
+                "keys": [[0, 10, 10, 1, 0, 1]],
+            }
+        )
+        self.write(self.plan, data)
+        self.assertIn("Bocas ausentes", self.cli("check", ok=False))

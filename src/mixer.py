@@ -11,8 +11,9 @@ from pathlib import Path
 import imageio_ffmpeg
 import numpy as np
 
+from brief import read
 from render import asset, require
-from studio_audio import BEDS, SPEECH, file_hash, signature, wav, write
+from studio_audio import BEDS, SPEECH, file_hash, schedule, signature, wav, write
 
 RATE = 48000
 BLOCK = RATE * 5
@@ -153,7 +154,7 @@ def mix(root, plan, fps, total, cues, rhubarb):
         peak = 0.0
         for i in range(0, length, BLOCK):
             peak = max(peak, float(np.max(np.abs(master[i : i + BLOCK]))))
-        require(peak > 0 and math.isfinite(peak), "Mix sem sinal ou inválida")
+        require(peak >= 1 / 32767 and math.isfinite(peak), "Mix sem sinal ou inválida")
         gain = min(1, 0.89 / peak)
         with wave.open(str(tmp / "mix.wav"), "wb") as f:
             f.setparams((2, 2, RATE, 0, "NONE", ""))
@@ -166,8 +167,15 @@ def mix(root, plan, fps, total, cues, rhubarb):
         del master
         write(tmp / "mouth.json", lips)
         (tmp / "stereo").unlink()
+        current = read(root / "timeline.json")
         require(
-            signature(root, fps, plan, cues) == signed,
+            current == plan and read(Path("bible/show.json"))["video"]["fps"] == fps,
+            "Montagem alterada durante a mixagem",
+        )
+        sheet = root / "audio/cues.json"
+        _, updated = schedule(root, fps, current, read(sheet) if sheet.exists() else [])
+        require(
+            signature(root, fps, current, updated) == signed,
             "Fontes alteradas durante a mixagem",
         )
         release = Path(tempfile.mkdtemp(prefix="mix-", dir=dest))

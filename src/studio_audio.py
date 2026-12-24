@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import re
+import sys
 import wave
 from pathlib import Path
 
@@ -59,6 +60,7 @@ def wav(path):
 def register(args):
     voice = args.cmd == "voice"
     path = VOICES if voice else CATALOG
+    require(path.resolve().is_relative_to(Path.cwd()), "Registro fora da produção")
     db = mapping(path)
     if not args.key:
         print(*sorted(db), sep="\n")
@@ -73,11 +75,17 @@ def register(args):
         "Indique a origem e autorização com --source",
     )
     if voice:
+        if args.voice_id_stdin:
+            args.voice_id = sys.stdin.readline().strip()
+        require(
+            args.voice_id and args.voice_id.strip(),
+            "Informe --voice-id ou --voice-id-stdin",
+        )
         if not (VOICES.parent / ".gitignore").exists():
             write_guard = VOICES.parent / ".gitignore"
             write_guard.parent.mkdir(exist_ok=True)
-            write_guard.write_text("voices.json\n")
-        require(args.voice_id and args.voice_id.strip(), "Informe --voice-id")
+            with write_guard.open("x") as guard:
+                guard.write("voices.json\n")
         db[key] = {"voice_id": args.voice_id, "source": args.source}
     else:
         require(args.file, "Indique --file")
@@ -100,7 +108,16 @@ def configure(cmds, slug, number):
             else "Listar ou registrar WAV",
         )
         p.add_argument("key", nargs="?")
-        p.add_argument("--voice-id" if cmd == "voice" else "--file")
+        if cmd == "voice":
+            refs = p.add_mutually_exclusive_group()
+            refs.add_argument("--voice-id")
+            refs.add_argument(
+                "--voice-id-stdin",
+                action="store_true",
+                help="Ler uma referência privada da entrada padrão",
+            )
+        else:
+            p.add_argument("--file")
         p.add_argument("--source")
         p.add_argument("--replace", action="store_true")
     for cmd, desc in (
@@ -255,6 +272,9 @@ def execute(root, show, args):
     plan = read(timeline)
     sheet = root / "audio/cues.json"
     overrides = read(sheet) if sheet.exists() else []
+    require(
+        (root / "audio").resolve().is_relative_to(Path.cwd()), "Pasta de áudio externa"
+    )
     if args.cmd == "take":
         from board import rows
 

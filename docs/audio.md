@@ -38,7 +38,7 @@ A 24 fps a fala é p002 e entra no quadro 24. A montagem atual determina o tempo
 
 `TF sound` prepara audio/requests.json com destinos, tempos e pendências. `TF sound --generate` abre o Codex CLI se houver pedidos pendentes. É necessário Codex autenticado com a integração Sound e a skill de áudio. A sessão pode solicitar consentimento, inclusive antes de salvar voz privada. Não há servidor de TTS embutido. Em uma conversa Codex aberta peça o processamento da fila ali mesmo.
 
-Registre referências já autorizadas com `TF voice ANA --voice-id "$VOICE_ID" --source "Elenco autorizado"`. TF voice lista apenas nomes. O cadastro fica em .toonforge/voices.json, local ao projeto, sem criptografia. Prefira a operação na sessão privada. A fila não contém o identificador bruto. Refaça a fila após alterar a voz, interpretação, texto ou duração. O novo nome preserva as versões anteriores. As tomadas Sound devem ter entre 0,1 e 180 segundos e respeitar a janela em quadros. A duração solicitada é arredondada para baixo em décimos. Confira a fala exportada antes de integrar.
+Registre referências já autorizadas com `TF voice ANA --voice-id-stdin --source "Elenco autorizado"`. Forneça o identificador pela entrada padrão privada, evitando expô-lo nos argumentos. TF voice lista apenas nomes. O cadastro fica em .toonforge/voices.json, local ao projeto, sem criptografia. Prefira a operação na sessão privada. A fila não contém o identificador bruto. Refaça a fila após alterar a voz, interpretação, texto ou duração. O novo nome preserva as versões anteriores. As tomadas Sound devem ter entre 0,1 e 180 segundos e respeitar a janela em quadros. A duração solicitada é arredondada para baixo em décimos. Confira a fala exportada antes de integrar.
 
 ### Acervo de gravações
 

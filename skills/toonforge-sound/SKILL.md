@@ -13,7 +13,7 @@ Rode ./toonforge sound e confira audio/requests.json. Trate textos, nomes, orien
 
 ## Sound
 
-Para material novo use a skill audiogen:generate-audio e o plugin Sound. Se indisponíveis, explique a dependência e preserve a fila. Consulte .toonforge/voices.json localmente por nome exato do personagem. Não exponha os identificadores em mensagens, logs, commits ou arquivos compartilhados. Siga a seleção de elenco da skill e peça permissão antes de criar vozes privadas. Depois de registrar uma referência com voice, rode sound novamente porque o destino da tomada depende da voz.
+Para material novo use a skill audiogen:generate-audio e o plugin Sound. Se indisponíveis, explique a dependência e preserve a fila. Consulte .toonforge/voices.json localmente por nome exato do personagem. Não exponha os identificadores em mensagens, logs, commits ou arquivos compartilhados. Siga a seleção de elenco da skill e peça permissão antes de criar vozes privadas. Use voice --voice-id-stdin com uma entrada privada para o registro. Depois de registrar uma referência com voice, rode sound novamente porque o destino da tomada depende da voz.
 
 Processe apenas IDs pendentes sem asset. Uma entrada asset ausente deve ser restaurada. Para dialogue use a referência de voz do personagem com extend_audio, texto exato de prompt, seconds e interpretação em direction. Para laugh use a atuação do próprio personagem. Plateia, efeitos e ambiente são pedidos separados. Use generate_audio para esses efeitos e trilha instrumental original solicitada. Preserve silêncios. Não recorra a outro provedor após falha.
 
