@@ -14,6 +14,7 @@ from PIL import Image
 
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "src"))
+import board
 import render
 from brief import (
     DEFAULT,
@@ -152,6 +153,9 @@ def create(kind, ident):
 
 def production(args):
     if not DOC.exists():
+        if args.cmd == "status":
+            print("Comece com TF init")
+            return
         raise ValueError("Comece com TF init")
     show = read(DOC)
     validate_show(show)
@@ -201,6 +205,12 @@ def production(args):
         path = root / "timeline.json"
         if not path.is_file():
             raise ValueError(f"Crie {code} primeiro com TF episode TEMPORADA EPISÓDIO")
+        if args.cmd == "board":
+            board.compile_board(root, show, args.apply)
+            return
+        if args.cmd == "review":
+            board.review(root, Path("exports") / f"{code}-render.mp4", show)
+            return
         if args.cmd == "shot":
             plan = read(path)
             if any(shot["id"] == args.name for shot in plan["shots"]):
@@ -209,7 +219,7 @@ def production(args):
             w, h = v["width"], v["height"]
             if args.image:
                 src = render.asset(Path.cwd(), args.image)
-                with Image.open(src) as im:
+                with render.open_art(src) as im:
                     scale = min(w / im.width, h / im.height)
                 layer = {
                     "type": "image",
@@ -254,7 +264,7 @@ def main():
     cli = argparse.ArgumentParser(
         prog="TF", description="ToonForge · estúdio de animação"
     )
-    cli.add_argument("--version", action="version", version="ToonForge 0.1.0")
+    cli.add_argument("--version", action="version", version="ToonForge 0.2.0")
     cmds = cli.add_subparsers(required=True, dest="cmd")
     for cmd, desc in {
         "setup": "Instalar skills ausentes",
@@ -281,6 +291,8 @@ def main():
     )
     for cmd, desc in {
         "episode": "Criar episódio",
+        "board": "Montar diálogos do roteiro",
+        "review": "Conferir MP4 e extrair quadros",
         "shot": "Adicionar plano ao animatic",
         "script": "Importar roteiro",
         "check": "Validar montagem",
@@ -288,6 +300,8 @@ def main():
         "preview": "Gerar animatic",
     }.items():
         p = cmds.add_parser(cmd, help=desc)
+        if cmd == "board":
+            p.add_argument("--apply", action="store_true")
         if cmd == "shot":
             p.add_argument("name", type=slug)
             p.add_argument("--frames", type=number)
@@ -348,6 +362,8 @@ if __name__ == "__main__":
         TypeError,
         AttributeError,
         EOFError,
+        RuntimeError,
+        StopIteration,
         subprocess.CalledProcessError,
     ) as error:
         sys.exit(f"ToonForge: {error}")

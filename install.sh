@@ -22,9 +22,9 @@ if [ ! -x .toonforge/src/launch ]; then
       rm -rf "$temp"
       trap - EXIT
       ;;
-    --version) echo 'ToonForge launcher 0.1.0'; exit 0;;
+    --version) echo 'ToonForge launcher 0.2.0'; exit 0;;
     *) echo 'TF studio  |  TF init [--from file.json]    Começar nesta pasta'
-       echo 'TF revise | status | character | season | episode | script | shot | check | preview | render | demo | doctor'
+       echo 'TF revise | status | character | season | episode | script | board | shot | check | preview | render | review | demo | doctor'
        case "${1:-}" in ''|-h|--help) exit 0;; *) exit 1;; esac;;
   esac
 fi

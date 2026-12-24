@@ -14,7 +14,7 @@ cd meu-desenho
 TF studio
 ```
 
-O instalador cria o lançador em `~/.local/bin/TF`. A primeira execução de `TF studio` ou `TF init` baixa a versão atual do repositório e prepara Python 3.12, Pillow e FFmpeg em `.toonforge/` na pasta atual. Requer internet durante a preparação. O projeto local mantém a versão instalada. Use uma pasta nova e abra apenas projetos de confiança. O comando TF executa o código local do projeto.
+O instalador cria o lançador em `~/.local/bin/TF`. A primeira execução de `TF studio` ou `TF init` baixa a versão atual do repositório e prepara Python 3.12, Pillow, resvg-py e FFmpeg em `.toonforge/` na pasta atual. Requer internet durante a preparação. O projeto local mantém a versão instalada. Use uma pasta nova e abra apenas projetos de confiança. O comando TF executa o código local do projeto.
 
 `TF studio` abre o Codex CLI já instalado e autenticado. Se prefere a interface gráfica, use `TF init` e depois abra a pasta no Codex. O questionário também funciona sem IA. Use Enter nas decisões em aberto. Para projetos criados pelo questionário, execute `TF studio` quando quiser retomar a conversa.
 
@@ -101,3 +101,27 @@ sh project.sh "$(mktemp -d)"
 ```
 
 MIT. A fonte DejaVu Sans conserva sua [licença própria](src/LICENSE-DejaVu.txt).
+
+## Do roteiro ao primeiro corte
+
+Em um projeto avulso, escreva em `film/script.md` ou importe o arquivo com `TF script`. A versão 0.2 lê esta convenção opcional.
+
+```text
+# A ligação
+[2s] Um telefone começa a piscar.
+LIA — Alô?
+[2.5s] MAR — Sou eu. Não desligue.
+```
+
+```sh
+TF board --apply
+TF preview
+TF render
+TF review
+```
+
+Em série use, por exemplo, `TF board 1 2 --apply` e `TF review 1 2`. Sem duração explícita, cada fala ganha uma estimativa de leitura de no mínimo 1,6 segundo. Linhas sem duração ou separador de diálogo ficam de fora. Cada execução atualiza a proposta `storyboard/board.json` e o mapa `storyboard/timing.md`. A opção --apply só preenche uma timeline vazia. Use as cartelas para ajustar o ritmo antes de ilustrar. Depois de inserir planos ou mudar durações, atualize o plano de montagem.
+
+Camadas image aceitam SVG autocontido via [resvg-py](https://pypi.org/project/resvg-py/). Fontes externas e referências a outros arquivos ficam fora deste fluxo. Para repetir um ciclo curto em sequence defina `"loop": true`. Sem essa opção a contagem dos arquivos deve coincidir com a duração do plano.
+
+Após renderizar, `TF review` decodifica o MP4, compara resolução, fps e contagem com o projeto e cria painéis de até 12 planos por página na pasta review. Use inspection.json para localizar os quadros amostrados. Os painéis mostram o centro de cada plano. Confira também movimentos, cortes, texto e som. Execute uma nova renderização após mudar os recursos, mesmo que a duração seja idêntica.

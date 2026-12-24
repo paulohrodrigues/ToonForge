@@ -1,12 +1,15 @@
 """Deterministic frame-based 2D compositor."""
 
+import io
 import json
 import math
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import imageio_ffmpeg
+import resvg_py
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 
@@ -37,18 +40,42 @@ def asset(root, name):
     return path
 
 
+def open_art(path):
+    if path.suffix.lower() != ".svg":
+        return Image.open(path)
+    raw = path.read_text(encoding="utf8")
+    require("<!DOCTYPE" not in raw and "<!ENTITY" not in raw, "SVG com DTD")
+    try:
+        tree = ET.fromstring(raw)
+    except ET.ParseError as err:
+        raise ValueError(f"SVG inválido: {path}") from err
+    for node in tree.iter():
+        for name, value in node.attrib.items():
+            if name.split("}")[-1] == "href":
+                require(value.startswith("#"), "SVG deve ser autocontido")
+    png = resvg_py.svg_to_bytes(
+        svg_string=raw,
+        skip_system_fonts=True,
+        font_files=[str(Path(__file__).with_name("DejaVuSans.ttf"))],
+    )
+    return Image.open(io.BytesIO(png))
+
+
 def prepare(root, layer, frames):
     kind = layer["type"]
     if kind in ("image", "sequence"):
         names = [layer["src"]] if kind == "image" else layer["files"]
         require(
             isinstance(names, list)
-            and len(names) in ([1] if kind == "image" else [frames]),
+            and (
+                len(names) == (1 if kind == "image" else frames)
+                or (kind == "sequence" and layer.get("loop") is True and len(names) > 0)
+            ),
             "A sequência deve ter uma imagem por quadro",
         )
         sources = [asset(root, name) for name in names]
         for path in set(sources):
-            with Image.open(path) as img:
+            with open_art(path) as img:
                 img.verify()
         layer["_sources"] = sources
     else:
@@ -116,7 +143,7 @@ def composite(shot, frame, size, ratio):
             sources = layer["_sources"]
             path = sources[frame % len(sources)]
             if layer.get("_last") != path:
-                with Image.open(path) as src:
+                with open_art(path) as src:
                     layer["_img"] = src.convert("RGBA")
                 layer["_last"] = path
         img = layer["_img"]
