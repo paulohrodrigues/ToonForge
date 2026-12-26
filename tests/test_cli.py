@@ -37,6 +37,72 @@ class Production(unittest.TestCase):
         self.cli("init", "--from", SHOW)
         self.assertFalse((self.root / "seasons").exists())
 
+    def test_cast_review(self):
+        self.episode()
+        before = self.root / "old/lua/turnaround"
+        after = self.root / "new/lua"
+        before.mkdir(parents=True)
+        after.mkdir(parents=True)
+        arm = Image.new("RGBA", (64, 100))
+        arm.paste("navy", (10, 10, 50, 90))
+        arm.save(before / "frente.png")
+        arm.putpixel((30, 50), (250, 0, 0, 255))
+        arm.save(after / "frente.png")
+        cmd = [
+            "cast-review",
+            "new",
+            "--before",
+            "old",
+            "--views",
+            "frente",
+            "--band",
+            "40",
+            "70",
+        ]
+        self.assertIn("pendente", self.cli(*cmd))
+        root = self.root / "exports/cast-review"
+        report = next(root.glob("*/inspection.json"))
+        page = json.loads(report.read_text())["panels"][0]
+        self.assertTrue((report.parent / page["file"]).exists())
+        self.assertEqual(page["views"][0]["diff_box"], [30, 50, 31, 51])
+        arm.putpixel((10, 15), (250, 0, 0, 255))
+        arm.save(after / "frente.png")
+        self.cli(*cmd, ok=False)
+        self.assertEqual(len(list(root.iterdir())), 2)
+        self.assertTrue(
+            any(
+                "fora da faixa" in p.read_text() for p in root.glob("*/inspection.json")
+            )
+        )
+        self.cli(*cmd[:-2], "60", "10", ok=False)
+        self.cli("cast-review", "new", "--before", "old", "--views", "../bad", ok=False)
+
+    def test_cast_review_reports_all_missing_and_invalid(self):
+        self.episode()
+        old = self.root / "old/one"
+        new = self.root / "new/one"
+        old.mkdir(parents=True)
+        new.mkdir(parents=True)
+        (self.root / "old/removed").mkdir()
+        for view in ["frente", "costas", "perfil-direito", "perfil-esquerdo"]:
+            Image.new("RGBA", (16, 16), "red").save(old / (view + ".png"))
+        Image.new("RGBA", (20, 20), "blue").save(new / "frente.png")
+        Image.new("RGBA", (16, 16)).save(new / "costas.png")
+        (new / "perfil-direito.png").write_bytes(b"oops")
+        self.cli("cast-review", "new", "--before", "old", ok=False)
+        report = next(self.root.glob("exports/cast-review/*/inspection.json"))
+        data = json.loads(report.read_text())
+        self.assertEqual(len(data["panels"]), 4)
+        for problem in [
+            "ausente",
+            "vazio",
+            "ilegível",
+            "toca a borda",
+            "dimensões diferentes",
+            "removed",
+        ]:
+            self.assertIn(problem, report.read_text())
+
     def test_project(self):
         self.episode()
         self.cli("character", "lua")

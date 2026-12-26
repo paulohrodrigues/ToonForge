@@ -12,3 +12,7 @@ Em UNIDADE/review/report.md registre por problema o tempo, o plano, o que é vis
 Após TF render, rode TF review para validar resolução, fps e contagem e produzir review/sheet-NNN.png e inspection.json. A amostra central pode perder piscadas, mudanças de pose e falhas nos cortes. Confira também os trechos de transição no arquivo entregue. Se o roteiro mudou, valide a correspondência entre a última fala e a montagem.
 
 Se houver mixagem, confira a assinatura, a trilha no MP4 e inspection.json. Revise o início e fim de cada voz contra audio/requests.json e as poses mouth. Distingua teste de decodificação de audição real. Indique sobreposição, ruído, saturação, trilhas ausentes ou erro de locutor com instante e plano.
+
+## Revisão de elenco estático
+
+Antes de animar, preserve a versão anterior e compare as pastas de PNG com TF cast-review NOVA --before ANTERIOR. Para mudanças locais escolha --band INÍCIO FIM em porcentagem da altura. Examine os painéis gerados e inspection.json. Verifique a imagem inteira em tamanho de cena e amplie os detalhes na fonte. Procure ondulações, membros ausentes, cortes, assimetrias indevidas e costuras de roupa cruzando as articulações. Registre o problema por personagem e vista, devolva para correção e repita a conferência no mesmo ângulo e nos vizinhos. Um código de saída zero indica somente que as verificações técnicas passaram. Registre a avaliação visual separadamente.

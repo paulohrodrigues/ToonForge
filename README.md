@@ -129,3 +129,15 @@ Em série use, por exemplo, `TF board 1 2 --apply` e `TF review 1 2`. Sem duraç
 Camadas image aceitam SVG autocontido via [resvg-py](https://pypi.org/project/resvg-py/). Fontes externas e referências a outros arquivos ficam fora deste fluxo. Para repetir um ciclo curto em sequence defina `"loop": true`. Sem essa opção a contagem dos arquivos deve coincidir com a duração do plano.
 
 Após renderizar, `TF review` decodifica o MP4, compara resolução, fps e contagem com o projeto e cria painéis de até 12 planos por página na pasta review. Use inspection.json para localizar os quadros amostrados. Os painéis mostram o centro de cada plano. Confira também movimentos, cortes, texto e som. Execute uma nova renderização após mudar os recursos, mesmo que a duração seja idêntica.
+
+### Revisão do elenco antes da animação
+
+Para comparar duas versões estáticas do elenco, preserve a anterior em outra pasta. Cada pasta contém um subdiretório por personagem ou variante, com as vistas PNG transparentes diretamente nele ou em `turnaround/`. A ordem padrão é `frente`, `tres-quartos-direita`, `perfil-direito`, `costas`, `perfil-esquerdo` e `tres-quartos-esquerda`.
+
+```sh
+TF cast-review exports/v2/elenco --before exports/v1/elenco
+TF cast-review exports/v2/elenco --before exports/v1/elenco --band 36 82
+TF cast-review exports/v2/elenco --before exports/v1/elenco --views frente costas
+```
+
+A faixa vertical é medida em porcentagem a partir do topo da imagem. Ajuste os limites ao seu desenho. Use `--views` para indicar outros nomes sem a extensão. A cada execução, `exports/cast-review/` recebe uma pasta nova com painéis lado a lado e um `inspection.json` com a área alterada em pixels. O comando sinaliza arquivos ausentes, ilegíveis, vazios, contato com as bordas, dimensões divergentes e mudanças fora da faixa. Qualquer alerta gera saída diferente de zero. A análise visual de postura, anatomia e estilo continua a cargo da revisão.
