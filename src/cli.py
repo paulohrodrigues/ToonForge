@@ -19,6 +19,7 @@ import cast_review
 import godot
 import render
 import studio_audio
+import voice_lab
 from brief import (
     DEFAULT,
     DOC,
@@ -339,7 +340,10 @@ def main():
             help="temporada e episódio em séries",
         )
     studio_audio.configure(cmds, slug, number)
+    voice_lab.configure(cmds, slug)
     args = cli.parse_args()
+    if args.cmd == "voice-lab":
+        return voice_lab.run(args, slug)
     if args.cmd in ("voice", "library"):
         studio_audio.register(args)
     elif args.cmd == "studio":
