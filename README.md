@@ -100,6 +100,8 @@ Para renderizar uma cena principal já animada, use `TF render --godot film/anim
 
 Leia o [guia de áudio](docs/audio.md). TF sound prepara as falas e os efeitos. A geração usa Codex com Sound. TF library e TF take aceitam gravações locais. TF mix monta o WAV e calcula poses de boca. TF review verifica também a trilha do vídeo. A versão 0.3 adiciona NumPy ao ambiente isolado.
 
+O [laboratório de dublagem](docs/voice-lab.md) permite ensaiar falas separadas com ElevenLabs ou Gemini. Por padrão, a conferência é offline.
+
 ## Desenvolvimento
 
 ```sh
