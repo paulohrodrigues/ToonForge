@@ -6,6 +6,7 @@ import math
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+from contextlib import closing
 from pathlib import Path
 
 import imageio_ffmpeg
@@ -162,7 +163,7 @@ def composite(shot, frame, size, ratio):
     return canvas.convert("RGB")
 
 
-def run(root, output, timeline=None, preview=False):
+def run(root, output, timeline=None, preview=False, godot_source=None):
     load = lambda name: json.loads((root / name).read_text(encoding="utf8"))
     w, h, fps = video(load("bible/show.json")["video"])
     ratio = min(1, 800 / w) if preview else 1
@@ -183,6 +184,9 @@ def run(root, output, timeline=None, preview=False):
         ids.add(ident)
         count = shot["frames"]
         require(type(count) is int and count > 0, f"Duração inválida em {ident}")
+        if godot_source:
+            total += count
+            continue
         ImageColor.getrgb(shot["background"])
         for layer in shot["layers"]:
             if layer["type"] == "mouth":
@@ -220,25 +224,32 @@ def run(root, output, timeline=None, preview=False):
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         movie = Path(tmp) / "movie.mp4"
-        cmd = [
-            ff,
-            "-v",
-            "error",
-            "-f",
-            "rawvideo",
-            "-pix_fmt",
-            "rgb24",
-            "-s",
-            f"{size[0]}x{size[1]}",
-            "-r",
-            str(fps),
-            "-i",
-            "pipe:0",
-        ]
+        cmd = [ff, "-v", "error", "-xerror"]
+        if godot_source:
+            from godot import record
+
+            cmd += record(godot_source, Path(tmp), size, fps, total)
+        else:
+            cmd += [
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "rgb24",
+                "-s",
+                f"{size[0]}x{size[1]}",
+                "-r",
+                str(fps),
+                "-i",
+                "pipe:0",
+            ]
+        # Movie Maker includes its own audio. Only use the production's WAV.
+        if audio:
+            cmd += ["-i", str(audio)]
+        cmd += ["-map", "0:v:0"]
         if audio:
             cmd += [
-                "-i",
-                str(audio),
+                "-map",
+                "1:a:0",
                 "-af",
                 f"aresample=48000,apad,atrim=end_sample={round(total * 48000 / fps)}",
                 "-c:a",
@@ -261,16 +272,55 @@ def run(root, output, timeline=None, preview=False):
             "+faststart",
             str(movie),
         ]
-        with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
-            with proc.stdin:
-                for shot in shots:
-                    for frame in range(shot["frames"]):
-                        proc.stdin.write(composite(shot, frame, size, ratio).tobytes())
-            require(proc.wait() == 0, "Falha no FFmpeg")
-        subprocess.run(
-            [ff, "-v", "error", "-xerror", "-i", str(movie), "-f", "null", "-"],
+        if godot_source:
+            subprocess.run(cmd, check=True)
+            with closing(imageio_ffmpeg.read_frames(str(movie))) as frames:
+                info = next(frames)
+                require(
+                    info["size"] == size and abs(info["fps"] - fps) < 0.01,
+                    "Resolução ou fps da Godot diverge da bíblia",
+                )
+        else:
+            with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
+                with proc.stdin:
+                    for shot in shots:
+                        for frame in range(shot["frames"]):
+                            proc.stdin.write(
+                                composite(shot, frame, size, ratio).tobytes()
+                            )
+                require(proc.wait() == 0, "Falha no FFmpeg")
+        decoded = subprocess.run(
+            [
+                ff,
+                "-v",
+                "error",
+                "-xerror",
+                "-i",
+                str(movie),
+                "-progress",
+                "pipe:1",
+                "-f",
+                "null",
+                "-",
+            ],
             check=True,
+            stdout=subprocess.PIPE,
+            text=True,
         )
+        counts = [
+            int(l.split("=")[1])
+            for l in decoded.stdout.splitlines()
+            if l.startswith("frame=")
+        ]
+        require(counts and counts[-1] == total, "Duração do vídeo diverge da timeline")
+        if godot_source:
+            require(
+                load(timeline) == plan
+                and video(load("bible/show.json")["video"]) == (w, h, fps),
+                "Montagem alterada durante a captura",
+            )
+            if "sound" in plan:
+                verify(timeline.parent, fps, plan)
         if audio:
             from studio_audio import inspect_audio
 
