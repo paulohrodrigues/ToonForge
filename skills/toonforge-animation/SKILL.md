@@ -12,3 +12,5 @@ Consulte .toonforge/examples/timeline.json e .toonforge/src/render.py. Cada pose
 Para ciclos curtos use loop true em sequence e mantenha a fase de efeitos contínuos entre planos. Objetos vetoriais podem usar image com SVG autocontido. Confira especialmente enquadramento e letras nos cortes aproximados.
 
 Uma camada mouth recebe speaker, poses e keys. Vincule a posição ao rosto em cada plano. X fecha a boca e open pode cobrir as demais poses. Consulte o mapa versionado em timeline.sound.lips após TF mix. Use imagens transparentes com tamanho e pivô consistentes. Não anime duas bocas no mesmo rosto.
+
+Para uma cena animada em projeto Godot 4 de confiança, consulte .toonforge/docs/godot.md. Use TF render com --godot PASTA e os números da unidade em séries. O projeto Godot desenha a imagem completa, inclusive legendas e bocas. Use a trilha da timeline. Confira os quadros zero e final, os cortes e o sincronismo ao rodar TF review. Preserve o MP4 anterior se precisar comparar as versões.

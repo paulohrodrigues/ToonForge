@@ -16,6 +16,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "src"))
 import board
 import cast_review
+import godot
 import render
 import studio_audio
 from brief import (
@@ -264,7 +265,17 @@ def production(args):
         output = (
             None if args.cmd == "check" else Path("exports") / f"{code}-{args.cmd}.mp4"
         )
-        render.run(Path.cwd(), output, path, args.cmd == "preview")
+        source = None
+        if args.cmd == "render":
+            if args.godot:
+                source = (
+                    args.godot,
+                    args.godot_bin or "godot",
+                    args.godot_format or "png",
+                )
+            elif args.godot_bin or args.godot_format:
+                raise ValueError("Informe --godot PROJETO")
+        render.run(Path.cwd(), output, path, args.cmd == "preview", source)
 
 
 def main():
@@ -308,6 +319,8 @@ def main():
         "preview": "Gerar animatic",
     }.items():
         p = cmds.add_parser(cmd, help=desc)
+        if cmd == "render":
+            godot.configure(p)
         if cmd == "board":
             p.add_argument("--apply", action="store_true")
         if cmd == "shot":
