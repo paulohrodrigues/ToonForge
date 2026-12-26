@@ -15,6 +15,7 @@ from PIL import Image
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "src"))
 import board
+import cast_review
 import render
 import studio_audio
 from brief import (
@@ -183,6 +184,8 @@ def production(args):
                     len(read(ep)["shots"]),
                     "planos",
                 )
+    elif args.cmd == "cast-review":
+        cast_review.run(args)
     elif args.cmd == "character":
         create(args.cmd, args.id)
     elif args.cmd == "season":
@@ -287,6 +290,7 @@ def main():
     group.add_argument(
         "--sync", action="store_true", help="Regerar a prévia do show.json"
     )
+    cast_review.register(cmds)
     cmds.add_parser("character", help="Criar ficha de personagem").add_argument(
         "id", type=slug
     )
